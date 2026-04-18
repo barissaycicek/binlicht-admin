@@ -1,0 +1,494 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Binlicht - Admin Paneli</title>
+    <link rel="icon" href="assets/logos/binlicht-logo.webp">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg-color: #ffffff;
+            --text-color: #000000;
+            --input-bg: #f4f4f4;
+            --border-color: #dddddd;
+            --accent: #007AFF;
+            --danger: #FF3B30;
+            --glass-bg: rgba(255, 255, 255, 0.85);
+            --glass-border: rgba(0, 0, 0, 0.1);
+            --card-bg: #FFFFFF;
+        }
+        body.dark-mode {
+            --bg-color: #0f0f0f;
+            --text-color: #ffffff;
+            --input-bg: #1a1a1a;
+            --border-color: #333333;
+            --glass-bg: rgba(26, 26, 26, 0.85);
+            --glass-border: rgba(255, 255, 255, 0.1);
+            --card-bg: #1a1a1a;
+        }
+        * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Inter', sans-serif; transition: background-color 0.3s, color 0.3s, border-color 0.3s; }
+        body { background-color: var(--bg-color); color: var(--text-color); min-height: 100vh; }
+        .glass { background: var(--glass-bg); backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px); border: 1px solid var(--glass-border); box-shadow: 0 8px 32px rgba(0,0,0,0.1); }
+        
+        /* Login Overlay */
+        #login-overlay { position: fixed; top: 0; left: 0; width: 100%; height: 100%; z-index: 10000; background: var(--bg-color); display: flex; align-items: center; justify-content: center; }
+        .login-box { width: 90%; max-width: 400px; padding: 40px; border-radius: 24px; text-align: center; }
+        .login-box h2 { margin-bottom: 24px; }
+        .input-group { margin-bottom: 20px; text-align: left; }
+        .input-group label { display: block; margin-bottom: 8px; font-weight: 600; font-size: 14px; }
+        input, select, textarea { width: 100%; padding: 12px 16px; border-radius: 12px; border: 1px solid var(--border-color); background: var(--input-bg); color: var(--text-color); outline: none; font-size: 15px; }
+        button { cursor: pointer; border: none; font-weight: 600; transition: 0.3s; }
+        .btn { padding: 12px 24px; border-radius: 12px; background: var(--text-color); color: var(--bg-color); width: 100%; margin-top: 10px; }
+        .btn:hover { transform: translateY(-2px); box-shadow: 0 4px 12px rgba(0,0,0,0.1); }
+        .btn-export { background: #4CAF50 !important; color: #FFF !important; margin-top: 30px; }
+        
+        /* Theme Toggle Button */
+        #theme-toggle { position: fixed; top: 20px; right: 20px; z-index: 11000; width: 45px; height: 45px; border-radius: 50%; background: var(--text-color); color: var(--bg-color); display: flex; align-items: center; justify-content: center; font-size: 20px; cursor: pointer; border: 2px solid var(--border-color); box-shadow: 0 4px 12px rgba(0,0,0,0.15); }
+        #theme-toggle:hover { transform: scale(1.1); }
+        
+        /* Admin Layout */
+        #admin-panel { display: none; padding: 40px; }
+        .container { max-width: 1200px; margin: 0 auto; display: grid; grid-template-columns: 1fr; gap: 40px; }
+        
+        .main-section { padding: 30px; border-radius: 24px; }
+        h2, h3 { margin-bottom: 20px; }
+        
+        /* Product Form */
+        .grid-form { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+        .full-width { grid-column: span 2; }
+        
+        #product-table { width: 100%; border-collapse: collapse; margin-top: 40px; background: var(--card-bg); border-radius: 16px; overflow: hidden; }
+        #product-table th, #product-table td { padding: 15px; text-align: left; border-bottom: 1px solid var(--border-color); }
+        #product-table img { width: 50px; height: 50px; object-fit: cover; border-radius: 8px; }
+        
+        /* Export Modal */
+        #export-modal { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.8); z-index: 20000; display: none; align-items: center; justify-content: center; padding: 20px; }
+        .export-box { width: 100%; max-width: 900px; height: 90vh; background: var(--bg-color); border-radius: 24px; padding: 30px; display: flex; flex-direction: column; }
+        .export-box textarea { flex: 1; margin-bottom: 20px; font-family: monospace; font-size: 12px; background: var(--input-bg); color: var(--text-color); border: 1px solid var(--border-color); }
+        
+        #notification { position: fixed; bottom: 30px; right: 30px; padding: 15px 30px; border-radius: 12px; background: #4CAF50; color: #FFF; transform: translateY(100px); transition: 0.3s; z-index: 10001; }
+        #notification.show { transform: translateY(0); }
+
+        /* Password Toggle Style */
+        .password-container { position: relative; }
+        .password-container input { padding-right: 45px; }
+        .toggle-password {
+            position: absolute;
+            right: 10px;
+            top: 50%;
+            transform: translateY(-50%);
+            cursor: pointer;
+            opacity: 0.6;
+            transition: opacity 0.3s;
+            user-select: none;
+            font-size: 18px;
+        }
+        .toggle-password:hover { opacity: 1; }
+    </style>
+</head>
+<body>
+
+    <div id="theme-toggle" onclick="toggleTheme()">☀️</div>
+    <div style="position: fixed; top: 20px; left: 20px; z-index: 11000; display: flex; gap: 10px;">
+        <img src="https://flagcdn.com/w40/de.png" alt="DE" style="width: 32px; height: 32px; border-radius: 50%; cursor: pointer; box-shadow: 0 4px 12px rgba(0,0,0,0.15);" onclick="translateAdmin('de')">
+        <img src="https://flagcdn.com/w40/gb.png" alt="EN" style="width: 32px; height: 32px; border-radius: 50%; cursor: pointer; box-shadow: 0 4px 12px rgba(0,0,0,0.15);" onclick="translateAdmin('en')">
+    </div>
+
+    <div id="login-overlay">
+        <div class="login-box glass">
+            <h2>Admin Login</h2>
+            <div class="input-group">
+                <label>Username</label>
+                <input type="text" id="username" autocomplete="off">
+            </div>
+            <div class="input-group">
+                <label>Password</label>
+                <div class="password-container">
+                    <input type="password" id="password">
+                    <span class="toggle-password" id="togglePassword">👁️</span>
+                </div>
+            </div>
+            <button class="btn" onclick="login()">Login</button>
+            <p id="login-error" style="color: var(--danger); font-size: 13px; margin-top: 15px; display: none;">Incorrect username or password!</p>
+        </div>
+    </div>
+
+    <div id="admin-panel">
+        <div class="container">
+            <main class="main-section glass">
+                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 30px;">
+                    <h2>Product Management</h2>
+                    <button class="btn btn-export" style="margin: 0; width: auto;" onclick="exportHTML()">Update & Copy Code</button>
+                </div>
+                
+                <div class="grid-form">
+                    <input type="hidden" id="p-id">
+                    <div class="input-group">
+                        <label>Product Name</label>
+                        <input type="text" id="itemName" placeholder="e.g. E27 LED Bulb">
+                    </div>
+                    <div class="input-group">
+                        <label>Price</label>
+                        <div style="position: relative; display: flex; align-items: center;">
+                            <input type="number" id="itemPrice" placeholder="0.00" step="0.01" min="0" style="padding-right: 30px;">
+                            <span style="position: absolute; right: 15px; color: var(--text-color); font-weight: bold; pointer-events: none;">€</span>
+                        </div>
+                    </div>
+                    <div class="input-group full-width">
+                        <label>Image Filename (e.g. bulb.png)</label>
+                        <input type="text" id="itemImage" placeholder="bulb.png">
+                    </div>
+                    <div class="input-group full-width">
+                        <label>Product/Affiliate Link</label>
+                        <input type="text" id="itemLink" placeholder="https://...">
+                    </div>
+                </div>
+                <button class="btn" onclick="event.preventDefault(); saveProduct()">Save Product</button>
+
+                <table id="product-table">
+                    <thead>
+                        <tr>
+                            <th>Img</th>
+                            <th>Title</th>
+                            <th>Price</th>
+                            <th>Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody id="product-rows"></tbody>
+                </table>
+            </main>
+        </div>
+    </div>
+
+    <div id="export-modal">
+        <div class="export-box">
+            <h3>Hardcoded HTML Output</h3>
+            <p style="margin-bottom: 15px; font-size: 14px;">Copy the code below completely and replace the contents of the <b>produkte.html</b> file.</p>
+            <textarea id="export-area" readonly></textarea>
+            <div style="display: flex; gap: 10px;">
+                <button class="btn" onclick="copyCode()">Copy to Clipboard</button>
+                <button class="btn" style="background: #666;" onclick="closeExport()">Close</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="notification">Success! Database Updated.</div>
+
+    <script>
+        // --- THEME ENGINE ---
+        function initTheme() {
+            const savedTheme = localStorage.getItem('adminTheme') || 'white';
+            const body = document.body;
+            const toggle = document.getElementById('theme-toggle');
+            
+            if (savedTheme === 'dark') {
+                body.classList.add('dark-mode');
+                toggle.textContent = '🌙';
+            } else {
+                body.classList.remove('dark-mode');
+                toggle.textContent = '☀️';
+            }
+        }
+
+        function toggleTheme() {
+            const body = document.body;
+            const toggle = document.getElementById('theme-toggle');
+            const isDark = body.classList.toggle('dark-mode');
+            
+            localStorage.setItem('adminTheme', isDark ? 'dark' : 'white');
+            toggle.textContent = isDark ? '🌙' : '☀️';
+        }
+
+        // Run theme init immediately
+        initTheme();
+
+        // Persistence Fix: Immediate Bypass Check
+        if (sessionStorage.getItem('admin_logged_in') === 'true') {
+            window.addEventListener('DOMContentLoaded', showDashboard);
+        }
+
+        let db = JSON.parse(localStorage.getItem('binlicht_database')) || { products: [] };
+
+        function showDashboard() {
+            const overlay = document.getElementById('login-overlay');
+            const panel = document.getElementById('admin-panel');
+            if (overlay) overlay.style.display = 'none';
+            if (panel) panel.style.display = 'block';
+            renderAll();
+        }
+
+        // Force Entry Logic
+        function login() {
+            const user = document.getElementById('username').value.trim();
+            const pass = document.getElementById('password').value.trim();
+            const error = document.getElementById('login-error');
+
+            if (user === 'binlicht' && pass === 'adminadmin') {
+                sessionStorage.setItem('admin_logged_in', 'true');
+                if (error) error.style.display = 'none';
+                showDashboard();
+            } else {
+                if (error) error.style.display = 'block';
+            }
+        }
+
+        // Password Visibility Toggle
+        document.addEventListener('DOMContentLoaded', () => {
+            const toggleBtn = document.getElementById('togglePassword');
+            if (toggleBtn) {
+                toggleBtn.addEventListener('click', function() {
+                    const passwordInput = document.getElementById('password');
+                    const type = passwordInput.getAttribute('type') === 'password' ? 'text' : 'password';
+                    passwordInput.setAttribute('type', type);
+                    this.textContent = type === 'password' ? '👁️' : '🕶️';
+                });
+            }
+        });
+
+        function saveDB() {
+            localStorage.setItem('binlicht_database', JSON.stringify(db));
+            showNotification();
+        }
+
+        function showNotification() {
+            const n = document.getElementById('notification');
+            n.classList.add('show');
+            setTimeout(() => n.classList.remove('show'), 3000);
+        }
+
+        function renderAll() {
+            renderProducts();
+        }
+
+        function saveProduct() {
+            const id = document.getElementById('p-id').value || Date.now();
+            let rawPrice = parseFloat(document.getElementById('itemPrice').value);
+            let finalPrice = isNaN(rawPrice) || rawPrice < 0 ? "0.00" : rawPrice.toFixed(2);
+
+            const product = {
+                id: id,
+                title: document.getElementById('itemName').value,
+                price: finalPrice,
+                imageUrl: document.getElementById('itemImage').value.trim(),
+                affiliateLink: document.getElementById('itemLink').value
+            };
+
+            const index = db.products.findIndex(p => p.id == id);
+            if (index > -1) db.products[index] = product;
+            else db.products.push(product);
+
+            saveDB();
+            renderProducts();
+            clearForm();
+        }
+
+        function clearForm() {
+            document.getElementById('p-id').value = '';
+            document.getElementById('itemName').value = '';
+            document.getElementById('itemPrice').value = '';
+            document.getElementById('itemImage').value = '';
+            document.getElementById('itemLink').value = '';
+        }
+
+        function editProduct(id) {
+            const p = db.products.find(prod => prod.id == id);
+            document.getElementById('p-id').value = p.id;
+            document.getElementById('itemName').value = p.title;
+            document.getElementById('itemPrice').value = parseFloat(p.price) || 0;
+            document.getElementById('itemImage').value = p.imageUrl;
+            document.getElementById('itemLink').value = p.affiliateLink;
+        }
+
+        function deleteProduct(id) {
+            db.products = db.products.filter(p => p.id != id);
+            saveDB();
+            renderProducts();
+        }
+
+        // Extremely simple translation for Admin panel
+        function translateAdmin(lang) {
+            localStorage.setItem("lang", lang);
+            document.documentElement.setAttribute('lang', lang);
+            alert("Admin Language set to: " + lang.toUpperCase());
+            // Optional: You can implement a detailed translation function here if needed.
+        }
+
+        function renderProducts() {
+            const rows = document.getElementById('product-rows');
+            rows.innerHTML = '';
+            db.products.forEach(p => {
+                let dispPrice = p.price.toString().includes('€') ? p.price : p.price + ' €';
+                rows.innerHTML += `<tr>
+                    <td><img src="assets/products/${p.imageUrl}"></td>
+                    <td>${p.title}</td>
+                    <td>${dispPrice}</td>
+                    <td>
+                        <button onclick="editProduct(${p.id})">Edit</button>
+                        <button class="btn-sm-danger" onclick="deleteProduct(${p.id})">Delete</button>
+                    </td>
+                </tr>`;
+            });
+        }
+
+        function exportHTML() {
+            const modal = document.getElementById('export-modal');
+            const area = document.getElementById('export-area');
+            
+            let preloadTags = '';
+            db.products.slice(0, 3).forEach(p => {
+                preloadTags += `    <link rel="preload" as="image" href="assets/products/${p.imageUrl}">\n`;
+            });
+
+            let gridHTML = '<div class="product-grid-inner">';
+            db.products.forEach(p => {
+                gridHTML += `
+                    <div class="product-card glass">
+                        <div class="product-img-wrapper">
+                            <img src="assets/products/${p.imageUrl}" alt="${p.title}" fetchpriority="high" loading="eager" decoding="sync">
+                        </div>
+                        <div class="product-details">
+                            <h3>${p.title}</h3>
+                            <div class="product-action-row">
+                                <span class="price-pill" style="background:#28a745; color:white; border-radius:50px; padding:6px 18px; font-weight:bold; display:inline-block;">${p.price.toString().includes('€') ? p.price : p.price + ' €'}</span>
+                                <a href="${p.affiliateLink}" target="_blank" rel="noopener" class="buy-button">Kaufen</a>
+                            </div>
+                        </div>
+                    </div>`;
+            });
+            gridHTML += '</div>';
+
+            const template = `<!DOCTYPE html>
+<html lang="de" data-theme="light">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link rel="icon" href="assets/logos/binlicht-logo.webp">
+    <title>Binlicht - Produkte</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="style.css">
+${preloadTags}    <style>
+        .buy-button:hover {
+            background: #28a745 !important;
+            border-radius: 50px !important;
+            color: #ffffff !important;
+            box-shadow: 0 0 10px rgba(40, 167, 69, 0.5) !important;
+            transform: scale(1.05);
+        }
+    </style>
+</head>
+
+<body class="subpage">
+    <header id="main-header" class="scrolled">
+        <div class="header-content">
+            <a href="index.html" class="brand">
+                <img src="assets/logos/logo-white.webp" alt="Binlicht" class="logo-img white-logo" fetchpriority="high" loading="eager">
+                <img src="assets/logos/logo-dark.webp" alt="Binlicht" class="logo-img dark-logo" fetchpriority="high" loading="eager">
+            </a>
+            <div class="mobile-menu-wrapper" id="mobile-menu">
+                <nav class="nav-links">
+                    <a href="index.html" data-i18n="home">HOME</a>
+                    <a href="produkte.html" data-i18n="products">PRODUKTE</a>
+                    <a href="kontakt.html" data-i18n="contact">KONTAKT</a>
+
+                </nav>
+            </div>
+            <div class="header-actions">
+                <button id="theme-toggle" class="icon-btn" aria-label="Toggle Theme">
+                    <svg class="icon moon-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path></svg>
+                    <svg class="icon sun-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="5"></circle><line x1="12" y1="1" x2="12" y2="3"></line><line x1="12" y1="21" x2="12" y2="23"></line><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"></line><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"></line><line x1="1" y1="12" x2="3" y2="12"></line><line x1="21" y1="12" x2="23" y2="12"></line><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"></line><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"></line></svg>
+                </button>
+                <div class="lang-selector">
+                    <button id="lang-toggle" class="icon-btn" aria-label="Select Language">
+                        <img src="https://flagcdn.com/w40/de.png" alt="Language" id="current-lang-flag">
+                    </button>
+                    <div class="lang-popup glass" id="lang-popup">
+                        <button class="lang-option" data-lang="de"><img src="https://flagcdn.com/w40/de.png"> Deutsch</button>
+                        <button class="lang-option" data-lang="en"><img src="https://flagcdn.com/w40/gb.png"> English</button>
+                    </div>
+                </div>
+
+                <button id="mobile-menu-btn" class="icon-btn hamburger-btn" aria-label="Menu">
+                    <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="3" y1="12" x2="21" y2="12"></line><line x1="3" y1="6" x2="21" y2="6"></line><line x1="3" y1="18" x2="21" y2="18"></line></svg>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <main>
+        <section class="content-section" style="padding-top: 160px; min-height: 80vh;">
+            <h3 data-i18n="products" style="margin-bottom: 20px;">PRODUKTE</h3>
+            
+            <!-- Sleek Product Search Bar -->
+            <div class="product-search-container glass">
+                <svg class="search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <circle cx="11" cy="11" r="8"></circle>
+                    <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+                </svg>
+                <input type="text" id="product-search-input" data-i18n-placeholder="search_placeholder" placeholder="Produkte filtern...">
+            </div>
+
+            <div id="product-list" class="product-grid">${gridHTML}</div>
+        </section>
+    </main>
+
+    <footer class="site-footer">
+        <p class="cookie-lang-content lang-de">Copyright &copy; 2026 <a href="https://www.kleinanzeigen.de/pro/BINLICHT" target="_blank">Binlicht</a>. Alle Rechte vorbehalten. | <button class="cookie-link open-cookie-policy">Cookie-Richtlinie</button></p>
+        <p class="cookie-lang-content lang-en">Copyright &copy; 2026 <a href="https://www.kleinanzeigen.de/pro/BINLICHT" target="_blank">Binlicht</a>. All rights reserved. | <button class="cookie-link open-cookie-policy">Cookie Policy</button></p>
+    </footer>
+
+    <div id="cookie-modal" class="cookie-modal-overlay">
+        <div class="cookie-modal-content glass">
+            <button id="close-cookie-modal" class="close-btn">&times;</button>
+            <div id="cookie-policy-container">
+                <!-- Injected via script.js based on language -->
+            </div>
+        </div>
+    </div>
+
+    <!-- Buy Button Localization Engine -->
+    <script>
+        document.addEventListener("DOMContentLoaded", () => {
+            const localizeButtons = () => {
+                const lang = localStorage.getItem("lang") || "de";
+                const texts = { de: "Kaufen", en: "Buy" };
+                const btnText = texts[lang] || "Kaufen";
+                document.querySelectorAll(".buy-button").forEach(btn => {
+                    if (btn.textContent !== btnText) btn.textContent = btnText;
+                });
+            };
+            
+            localizeButtons();
+            
+            document.querySelectorAll(".lang-option").forEach(btn => {
+                btn.addEventListener("click", () => setTimeout(localizeButtons, 20));
+            });
+
+            const grid = document.getElementById("product-list");
+            if (grid) {
+                new MutationObserver(localizeButtons).observe(grid, { childList: true, subtree: true });
+            }
+        });
+    <\/script>
+    <script src="script.js"><\/script>
+</body>
+</html>`;
+
+            area.value = template;
+            modal.style.display = 'flex';
+        }
+
+        function closeExport() {
+            document.getElementById('export-modal').style.display = 'none';
+        }
+
+        function copyCode() {
+            const area = document.getElementById('export-area');
+            area.select();
+            document.execCommand('copy');
+            alert('Code copied to clipboard! Now paste it into the produkte.html file.');
+        }
+    </script>
+</body>
+</html>
